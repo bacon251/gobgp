@@ -770,26 +770,39 @@ func (lhs *singleAsPathMatch) String() string {
 	return ""
 }
 
-func (m *singleAsPathMatch) Match(aspath []uint32) bool {
-	if len(aspath) == 0 {
+func (m *singleAsPathMatch) Match(segments []bgp.AsPathParamInterface) bool {
+	if len(segments) == 0 {
 		return false
 	}
 	switch m.mode {
 	case INCLUDE:
-		if slices.Contains(aspath, m.asn) {
-			return true
+		for _, seg := range segments {
+			asList := seg.GetAS()
+			if slices.Contains(asList, m.asn) {
+				return true
+			}
 		}
 	case LEFT_MOST:
-		if m.asn == aspath[0] {
-			return true
+		if len(segments) > 0 {
+			asList := segments[0].GetAS()
+			if len(asList) > 0 && m.asn == asList[0] {
+				return true
+			}
 		}
 	case ORIGIN:
-		if m.asn == aspath[len(aspath)-1] {
-			return true
+		if len(segments) > 0 {
+			lastSeg := segments[len(segments)-1]
+			asList := lastSeg.GetAS()
+			if len(asList) > 0 && m.asn == asList[len(asList)-1] {
+				return true
+			}
 		}
 	case ONLY:
-		if len(aspath) == 1 && m.asn == aspath[0] {
-			return true
+		if len(segments) == 1 {
+			asList := segments[0].GetAS()
+			if len(asList) == 1 && m.asn == asList[0] {
+				return true
+			}
 		}
 	}
 	return false
@@ -3386,6 +3399,9 @@ func NewAsPathPrependAction(action oc.SetAsPathPrepend) (*AsPathPrependAction, e
 		asn, err := strconv.ParseUint(action.As, 10, 32)
 		if err != nil {
 			return nil, fmt.Errorf("AS number string invalid")
+		}
+		if uint32(asn) == 0 {
+			return nil, fmt.Errorf("AS 0 is reserved and cannot be used")
 		}
 		a.asn = uint32(asn)
 	}

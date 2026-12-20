@@ -729,6 +729,9 @@ func (path *Path) GetLabelString() string {
 //	   segment of type AS_SEQUENCE, places the specified AS number
 //	   into that segment, and places that segment into the AS_PATH.
 func (path *Path) PrependAsn(asn uint32, repeat uint8, confed bool) {
+	if asn == 0 || repeat == 0 {
+		return
+	}
 	var segType uint8
 	if confed {
 		segType = bgp.BGP_ASPATH_ATTR_TYPE_CONFED_SEQ
